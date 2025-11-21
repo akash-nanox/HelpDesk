@@ -1,22 +1,49 @@
 import 'dart:convert';
-
+import 'package:awesome_snackbar_content/awesome_snackbar_content.dart';
+import 'package:employee_self_service/Screen/model/loginmodel.dart';
 import 'package:flutter/material.dart';
-
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/http.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../Utils/colors.dart';
+import 'package:global_configuration/global_configuration.dart';
+import 'package:html/parser.dart' show parse;
 
-
+import 'baseUrlPage.dart';  // Add this import
 class SignIn extends StatefulWidget {
+
   const SignIn({super.key});
 
   @override
+
   State<SignIn> createState() => _SignInState();
 }
 
 class _SignInState extends State<SignIn> {
+  List <Loginmodel> LoginModels = [];
+
   TextEditingController emailController = TextEditingController();
+
   TextEditingController passwordController = TextEditingController();
+  TextEditingController BaseUrl = TextEditingController();
+  bool _passwordVisible= false;
+
+  void initState() {
+    super.initState();
+    _passwordVisible = false;
+    Url();
+  }
+  String urls="";
+  Url() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      urls = prefs.getString('url') ?? "";
+    });
+
+  }
+
   Widget build(BuildContext context) {
     Size size = MediaQuery.of(context).size;
     return Scaffold(
@@ -36,38 +63,22 @@ class _SignInState extends State<SignIn> {
               children: [
                 SizedBox(height: size.height * 0.03),
                 Text(
-                  "Hello Again!",
+                  "Sign In",
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 37,
-                    color: textColor1,
-                  ),
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w300,color:Colors.black,fontSize:46),
                 ),
                 const SizedBox(height: 15),
-                Text(
-                  "Wellcome back vou've\nbeen missed!",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 27, color: textColor2, height: 1.2),
-                ),
-                SizedBox(height: size.height * 0.04),
-                // for username and password
-                myTextField("Enter username", Colors.white,emailController),
-                myTextField("Password", Colors.black26,passwordController),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    "Recovery Password               ",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: textColor2,
-                    ),
-                  ),
-                ),
-                SizedBox(height: size.height * 0.04),
+                Container(
+                    width: 200,
+                    height: 200,
+                    child: Image.asset("assets/Loginpage.jpg",)),
+                //SizedBox(height: size.height * 0.01),
+
+                myTextField("Enter Mobile Number", Colors.white,emailController),
+                myTextField("Password", Colors.black26, passwordController, isPassword: true),
+
+
+                SizedBox(height: size.height * 0.07),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 25),
                   child: Column(
@@ -76,19 +87,52 @@ class _SignInState extends State<SignIn> {
                       InkWell(
 
                         onTap: () {
-                          login(emailController.text,passwordController.text);
+
+
+                          if(emailController.text==""){
+                            showDialog(
+                              context: context,
+                              builder: (_) {
+                                return  AlertDialog(
+                                  elevation: 14,
+                                  backgroundColor: backgroundColor1,
+                                  title: Center(child: Text('Please Enter the Email', style: GoogleFonts.quicksand(textStyle: Theme.of(context).textTheme.bodyMedium))),
+
+                                );
+                              },
+                            );
+                          }
+                          else if(passwordController.text==""){
+                            showDialog(
+                              context: context,
+                              builder: (_) {
+                                return  AlertDialog(
+                                  elevation: 14,
+                                  backgroundColor:backgroundColor1,
+                                  title: Text('Please Enter the Password',style: GoogleFonts.quicksand(textStyle: Theme.of(context).textTheme.bodyMedium)),
+
+                                );
+                              },
+                            );
+                          }
+                          else{
+                            login(emailController.text,passwordController.text);
+
+                          }
+
+
                         },
                         child: Container(
                           width: size.width,
-                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          padding:  EdgeInsets.symmetric(vertical: 20),
                           decoration: BoxDecoration(
                             color: buttonColor,
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: const Center(
+                          child:  Center(
                             child: Text(
                               "Sign In",
-                              style: TextStyle(
+                              style:  GoogleFonts.poppins(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                                 fontSize: 22,
@@ -97,56 +141,11 @@ class _SignInState extends State<SignIn> {
                           ),
                         ),
                       ),
-                      SizedBox(height: size.height * 0.06),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            height: 2,
-                            width: size.width * 0.2,
-                            color: Colors.black12,
-                          ),
-                          Text(
-                            "  Or continue with   ",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: textColor2,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Container(
-                            height: 2,
-                            width: size.width * 0.2,
-                            color: Colors.black12,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: size.height * 0.06),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          socialIcon("images/google.png"),
-                          socialIcon("images/apple.png"),
-                          socialIcon("images/facebook.png"),
-                        ],
-                      ),
-                      SizedBox(height: size.height * 0.07),
-                      Text.rich(
-                        TextSpan(
-                            text: "Not a member? ",
-                            style: TextStyle(
-                              color: textColor2,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                            ),
-                            children: const [ TextSpan(
-                              text: "Register now",
-                              style: TextStyle(
-                                color: Colors.blue,
-                                fontWeight: FontWeight.bold,
-                              ),)]
-                        ),
-                      ),
+                      SizedBox(height: 18),
+
+
+
+
                     ],
                   ),
                 ),
@@ -176,53 +175,90 @@ class _SignInState extends State<SignIn> {
     );
   }
 
-  Container myTextField(String hint, Color color, TextEditingController Controller) {
+  Container myTextField(String hint, Color color, TextEditingController controller, {bool isPassword = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 25,
         vertical: 10,
       ),
       child: TextField(
-        controller: Controller,
+        obscureText: isPassword && !_passwordVisible,
+        controller: controller,
         decoration: InputDecoration(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 22,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 22,
+          ),
+          fillColor: Colors.white,
+          filled: true,
+          border: OutlineInputBorder(
+            borderSide: BorderSide.none,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          hintText: hint,
+          hintStyle: const TextStyle(
+            color: Colors.black45,
+            fontSize: 19,
+          ),
+          suffixIcon: isPassword
+              ? IconButton(
+            icon: Icon(
+              _passwordVisible ? Icons.visibility : Icons.visibility_off,
+              color: Colors.grey,
             ),
-            fillColor: Colors.white,
-            filled: true,
-            border: OutlineInputBorder(
-              borderSide: BorderSide.none,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            hintText: hint,
-            hintStyle: const TextStyle(
-              color: Colors.black45,
-              fontSize: 19,
-            ),
-            suffixIcon: Icon(
-              Icons.visibility_off_outlined,
-              color: color,
-            )),
+            onPressed: () {
+              setState(() {
+                _passwordVisible = !_passwordVisible;
+              });
+            },
+          )
+              : null,
+        ),
       ),
     );
   }
+  void showSnackbar(BuildContext context, String title, String message) {
+    final materialBanner = MaterialBanner(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      forceActionsBelow: false,
+      content: AwesomeSnackbarContent(
+        title: title,
+        message: message,
+        contentType: ContentType.failure,
+        inMaterialBanner: true,
+      ),
+      actions: const [SizedBox.shrink()],
+    );
 
-  void login(String email , password) async {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(materialBanner);
 
+    Future.delayed(const Duration(seconds: 2), () {
+      ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+    });
+
+  }
+ login(String email , password)  async {
+
+   final prefs = await SharedPreferences.getInstance();
     try{
 
-      Response response = await http.put(
-          Uri.parse('http://122.165.61.194/essapi/getin'),
+      var url = "${urls}getin";
+      print(url);
+       final response = await http.put(
+          Uri.parse(url),
           body: jsonEncode(
+              //hrms10002@gmail.com
               {
-                'userid': email,
-                'password': password,
-                "count" :0
+                "userid" : email,
+                "password": password,
+                "count": 0
               }
           ),
           headers: {
-            'Content-Type': ' application/json',
+            'Content-Type': 'application/json',
           }
       );
       print(jsonEncode(
@@ -234,14 +270,76 @@ class _SignInState extends State<SignIn> {
       ),);
       print(response.statusCode);
 
-      if(response.statusCode == 200){
+      if(response.statusCode == 200)
+      {
 
         var data = jsonDecode(response.body.toString());
 
-        print('Login successfully$data');
+        LoginModels = [data]
+            .map((taskJson) => Loginmodel.fromJson(taskJson))
+            .toList();
+        print('Login successfully${[data]}');
 
-      }else {
-        print('failed');
+        Get.toNamed('/MainScreen', arguments: LoginModels);
+        /*Get.toNamed('/MainScreen', arguments: {
+          'id': 0,
+          'loginModels': LoginModels,
+        });*/
+        prefs.setString('UserName', email);
+        prefs.setString('PassWord', password);
+      }
+      else if(response.statusCode==400){
+        var jsonResponse = json.decode(response.body);
+        final materialBanner = MaterialBanner(
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          forceActionsBelow: false,
+          content: AwesomeSnackbarContent(
+            title: response.statusCode.toString(),
+            message: jsonResponse['error'],
+            contentType: ContentType.failure,
+            inMaterialBanner: true,
+          ),
+          actions: const [SizedBox.shrink()],
+        );
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentMaterialBanner()
+          ..showMaterialBanner(materialBanner);
+
+        Future.delayed(const Duration(seconds: 2), () {
+          setState(() {
+            ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+          });
+        });
+      }
+
+
+      else {
+        var jsonResponse = json.decode(response.body);
+        final materialBanner = MaterialBanner(
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          forceActionsBelow: false,
+          content: AwesomeSnackbarContent(
+            title: response.statusCode.toString(),
+            message: jsonResponse['message'],
+            contentType: ContentType.failure,
+            inMaterialBanner: true,
+          ),
+          actions: const [SizedBox.shrink()],
+        );
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentMaterialBanner()
+          ..showMaterialBanner(materialBanner);
+
+        Future.delayed(const Duration(seconds: 2), () {
+          setState(() {
+            ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+          });
+        });
+
       }
     }catch(e){
       print(e.toString());
